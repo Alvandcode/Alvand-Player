@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Neon equalizer -->
+    <path android:pathData="M12,49 L12,65 M19,40 L19,74 M26,33 L26,81 M33,43 L33,71"
+        android:strokeColor="#19DFFF" android:strokeWidth="3.2" android:strokeLineCap="round"/>
+    <path android:pathData="M75,43 L75,71 M82,33 L82,81 M89,40 L89,74 M96,49 L96,65"
+        android:strokeColor="#FF35C9" android:strokeWidth="3.2" android:strokeLineCap="round"/>
+    <!-- A mark: dark core with cyan and magenta edge strokes -->
+    <path android:pathData="M22,82 L48,22 Q54,10 61,22 L87,82"
+        android:strokeColor="#11DFFF" android:strokeWidth="11" android:strokeLineCap="round" android:strokeLineJoin="round"/>
+    <path android:pathData="M22,82 L48,22 Q54,10 61,22 L87,82"
+        android:strokeColor="#15152D" android:strokeWidth="7.5" android:strokeLineCap="round" android:strokeLineJoin="round"/>
+    <path android:pathData="M54,20 L87,82"
+        android:strokeColor="#FF35C9" android:strokeWidth="3" android:strokeLineCap="round"/>
+    <!-- Orbit -->
+    <path android:pathData="M16,72 C34,86 72,53 91,38"
+        android:strokeColor="#16DFFF" android:strokeWidth="4.5" android:strokeLineCap="round"/>
+    <path android:pathData="M16,72 C34,86 72,53 91,38"
+        android:strokeColor="#F4F4FF" android:strokeWidth="1.5" android:strokeLineCap="round"/>
+    <!-- Play triangle -->
+    <path android:pathData="M47,42 L68,54 L47,66 Z"
+        android:fillColor="#15152D" android:strokeColor="#FF35C9" android:strokeWidth="2"/>
+    <path android:pathData="M50,47 L63,54 L50,61 Z" android:fillColor="#20DFFF"/>
+</vector>
