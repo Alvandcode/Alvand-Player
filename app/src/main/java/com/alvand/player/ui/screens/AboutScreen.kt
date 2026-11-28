@@ -61,7 +61,7 @@ fun AboutScreen(vm: com.alvand.player.AppViewModel, onBack: () -> Unit) {
         ) {
             Column(Modifier.padding(20.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                 Image(
-                    painterResource(R.drawable.alvand_mark),
+                    painterResource(R.drawable.alvand_brand_icon),
                     contentDescription = null,
                     modifier = Modifier.size(110.dp).clip(RoundedCornerShape(26.dp))
                 )
