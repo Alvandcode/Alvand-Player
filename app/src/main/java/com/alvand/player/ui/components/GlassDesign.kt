@@ -1,6 +1,5 @@
 package com.alvand.player.ui.components
 
-import android.os.Build
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
@@ -15,7 +14,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
@@ -80,6 +78,8 @@ fun PlayerBackground(
 ) {
     val pal = LocalAP.current
     val ctx = LocalContext.current
+    // نسخهٔ تارِ از-پیش-آماده کاور: یک‌بار روی IO تار می‌شود (کش در Artwork) تا
+    // Modifier.blur فول‌اسکرین در هر فریم GPU را درگیر نکند — عامل اصلی لگ UI بود
     var coverBmp by remember(song?.id) {
         mutableStateOf<android.graphics.Bitmap?>(null)
     }
@@ -87,7 +87,7 @@ fun PlayerBackground(
         val id = song?.id
         coverBmp = null
         if (song != null && id != null) {
-            val loaded = com.alvand.player.data.Artwork.load(song, ctx, maxSizePx = 256)
+            val loaded = com.alvand.player.data.Artwork.loadBlurred(song, ctx)
             if (song.id == id) coverBmp = loaded
         }
     }
@@ -98,8 +98,7 @@ fun PlayerBackground(
             androidx.compose.foundation.Image(
                 bitmap = cover.asImageBitmap(),
                 contentDescription = null,
-                modifier = Modifier.fillMaxSize()
-                    .then(if (Build.VERSION.SDK_INT >= 31) Modifier.blur(70.dp) else Modifier),
+                modifier = Modifier.fillMaxSize(),
                 contentScale = ContentScale.Crop,
                 alpha = if (pal.isDark) 0.38f else 0.30f
             )
@@ -179,14 +178,17 @@ private fun BoxScope.AmbientBlob(
         val cx = with(density) { (maxWidth * centerFraction.x).toPx() }
         val cy = with(density) { (maxHeight * centerFraction.y).toPx() }
         val r = with(density) { ((maxWidth.coerceAtLeast(maxHeight)) * radiusFraction).toPx() }
+        // بدون Modifier.blur: گرادیان چند-استُپی خودش نرم است؛ بلورِ ۹۰dp فول‌اسکرین
+        // فقط GPU را می‌سوزاند و هیچ فرقی در تصویر نمی‌گذاشت
         Box(
             Modifier.fillMaxSize()
-                .then(if (Build.VERSION.SDK_INT >= 31) Modifier.blur(90.dp) else Modifier)
                 .background(
                     Brush.radialGradient(
                         colors = listOf(
                             color.copy(alpha = alpha),
-                            color.copy(alpha = alpha * 0.35f),
+                            color.copy(alpha = alpha * 0.75f),
+                            color.copy(alpha = alpha * 0.40f),
+                            color.copy(alpha = alpha * 0.14f),
                             Color.Transparent
                         ),
                         center = Offset(cx, cy),

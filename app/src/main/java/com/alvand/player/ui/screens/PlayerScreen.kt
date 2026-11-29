@@ -55,8 +55,10 @@ fun AlbumsTab(vm: AppViewModel, onRequestNotificationPermission: () -> Unit = {}
         if (groups.isEmpty()) {
             Text(stringResource(R.string.no_music), color = pal.sub, fontSize = 13.sp, modifier = Modifier.padding(vertical = 12.dp))
         } else {
-            Column(Modifier.heightIn(max = 340.dp).verticalScroll(rememberScrollState())) {
-                groups.forEach { g ->
+            // پرفورمنس: LazyColumn به‌جای Column+verticalScroll — فقط گروه‌های داخل دید
+            // ساخته می‌شوند؛ با کتابخانه‌های بزرگ (۵۰۰+ آلبوم) پرش تب دیگر لگ نمی‌گیرد
+            LazyColumn(Modifier.heightIn(max = 340.dp)) {
+                itemsIndexed(groups, key = { _, g -> g.name }) { _, g ->
                     val open = expanded == g.name
                     Column(
                         Modifier.fillMaxWidth()
@@ -79,11 +81,7 @@ fun AlbumsTab(vm: AppViewModel, onRequestNotificationPermission: () -> Unit = {}
                             )
                         }
                         if (open) {
-                            Column(
-                                Modifier.padding(start = 54.dp, top = 4.dp)
-                                    .heightIn(max = 240.dp)
-                                    .verticalScroll(rememberScrollState())
-                            ) {
+                            Column(Modifier.padding(start = 54.dp, top = 4.dp)) {
                                 g.songs.forEachIndexed { i, s ->
                                     Row(
                                         Modifier.fillMaxWidth()
@@ -118,8 +116,9 @@ fun ArtistsTab(vm: AppViewModel, onRequestNotificationPermission: () -> Unit = {
         if (groups.isEmpty()) {
             Text(stringResource(R.string.no_music), color = pal.sub, fontSize = 13.sp, modifier = Modifier.padding(vertical = 12.dp))
         } else {
-            Column(Modifier.heightIn(max = 340.dp).verticalScroll(rememberScrollState())) {
-                groups.forEach { g ->
+            // پرفورمنس: LazyColumn — فقط گروه‌های داخل دید کامپوز می‌شوند
+            LazyColumn(Modifier.heightIn(max = 340.dp)) {
+                itemsIndexed(groups, key = { _, g -> g.name }) { _, g ->
                     val open = expanded == g.name
                     Column(
                         Modifier.fillMaxWidth()
@@ -150,11 +149,7 @@ fun ArtistsTab(vm: AppViewModel, onRequestNotificationPermission: () -> Unit = {
                             )
                         }
                         if (open) {
-                            Column(
-                                Modifier.padding(start = 54.dp, top = 4.dp)
-                                    .heightIn(max = 240.dp)
-                                    .verticalScroll(rememberScrollState())
-                            ) {
+                            Column(Modifier.padding(start = 54.dp, top = 4.dp)) {
                                 g.songs.forEachIndexed { i, s ->
                                     Row(
                                         Modifier.fillMaxWidth()
@@ -229,6 +224,51 @@ fun LibraryTabs(current: Int, accent: androidx.compose.ui.graphics.Color, onSele
 }
 
 /** صفحه اصلی Mono+Aura: کاور سینمایی + بک‌گراند بلر + کنترل‌های تمیز */
+/**
+ * نوار پیشرفت + زمان‌ها — این تنها جایی است که موقعیت پخش خوانده می‌شود؛
+ * تیک هر ۵۰۰ms فقط این زیر-درخت کوچک را ری‌کمپوز می‌کند نه کل صفحه را.
+ */
+@Composable
+fun ProgressAndTime(
+    vm: AppViewModel,
+    durationMs: Long,
+    accent: androidx.compose.ui.graphics.Color,
+    modifier: Modifier = Modifier
+) {
+    val positionMs by vm.positionMs.collectAsState()
+    val dur = durationMs.coerceAtLeast(1L)
+    val shownPos = if (dur > 1L) minOf(positionMs, dur) else positionMs
+    val pal = LocalAP.current
+    androidx.compose.runtime.CompositionLocalProvider(
+        LocalLayoutDirection provides LayoutDirection.Ltr
+    ) {
+        androidx.compose.foundation.layout.Column(modifier) {
+            ProgressArc(
+                progress = if (dur > 0) shownPos.toFloat() / dur else 0f,
+                durationMs = dur,
+                onSeekMs = { vm.manager.seekTo(it) },
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 28.dp),
+                progColor = accent
+            )
+            Row(
+                Modifier.fillMaxWidth().padding(top = 2.dp),
+                horizontalArrangement = Arrangement.Center,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    fmtTime(shownPos), color = pal.ink,
+                    fontWeight = FontWeight.SemiBold, fontSize = 15.sp,
+                    letterSpacing = 0.3.sp, maxLines = 1
+                )
+                Text(
+                    " / ${fmtTime(durationMs)}", color = pal.sub,
+                    fontSize = 12.5.sp, letterSpacing = 0.2.sp, maxLines = 1
+                )
+            }
+        }
+    }
+}
+
 @OptIn(ExperimentalMaterial3Api::class, androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
 fun PlayerScreen(
@@ -271,8 +311,8 @@ fun PlayerScreen(
     // آهنگ انتخاب‌شده برای منوی طولانی‌فشار
     var menuSong by remember { mutableStateOf<Song?>(null) }
     val current = state.current
-    val dur = state.durationMs.coerceAtLeast(1L)
-    val shownPos = if (dur > 1L) minOf(state.positionMs, dur) else state.positionMs
+    // نکتهٔ پرفورمنس: موقعیت داخل [ProgressAndTime] خوانده می‌شود تا تیک ۵۰۰ms فقط
+    // همان زیر-درخت را ری‌کمپوز کند، نه کل صفحه/شیت/لیست کتابخانه را
     // پالت داینامیک از کاور آهنگ فعلی (فالبک: سیاه‌سفید / یاسی در تیره)
     val dynRaw by rememberDynamicAccent(current, pal.isDark)
     val dyn = dynRaw.animated()
@@ -653,32 +693,13 @@ fun PlayerScreen(
                             overflow = TextOverflow.Ellipsis, modifier = Modifier.fillMaxWidth()
                         )
                     }
-                    // نوار پیشرفت لبخندی جدا زیر کادر (هم‌رنگ کاور)
-                    ProgressArc(
-                        progress = if (dur > 0) shownPos.toFloat() / dur else 0f,
-                        durationMs = dur,
-                        onSeekMs = { vm.manager.seekTo(it) },
-                        modifier = Modifier.fillMaxWidth().padding(horizontal = 28.dp),
-                        progColor = dyn.accent
+                    // نوار پیشرفت لبخندی + زمان — موقعیت این‌جا ایزوله خوانده می‌شود
+                    ProgressAndTime(
+                        vm = vm,
+                        durationMs = state.durationMs,
+                        accent = dyn.accent,
+                        modifier = Modifier.align(Alignment.CenterHorizontally)
                     )
-                    androidx.compose.runtime.CompositionLocalProvider(
-                        LocalLayoutDirection provides LayoutDirection.Ltr
-                    ) {
-                        Row(
-                            Modifier.align(Alignment.CenterHorizontally).padding(top = 2.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Text(
-                                fmtTime(shownPos), color = pal.ink,
-                                fontWeight = FontWeight.SemiBold, fontSize = 15.sp,
-                                letterSpacing = 0.3.sp, maxLines = 1
-                            )
-                            Text(
-                                " / ${fmtTime(state.durationMs)}", color = pal.sub,
-                                fontSize = 12.5.sp, letterSpacing = 0.2.sp, maxLines = 1
-                            )
-                        }
-                    }
                     Spacer(Modifier.height(6.dp))
                     // دکمه‌ها + هاله بسیار ملایم پشتشان
                     Box(

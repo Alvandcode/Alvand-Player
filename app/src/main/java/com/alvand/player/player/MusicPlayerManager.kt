@@ -24,6 +24,7 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -172,6 +173,12 @@ class MusicPlayerManager @Inject constructor(
 
     private val _ui = MutableStateFlow(PlayerUiState())
     val ui: StateFlow<PlayerUiState> = _ui
+
+    // پرفورمنس: موقعیت هر ۵۰۰ms تیک می‌خورد؛ اگر داخل PlayerUiState بود، هر تیک
+    // کل صفحه (کاور، کنترل‌ها، شیت و لیست کتابخانه) ری‌کمپوز می‌شد. حالا UI نوار
+    // پیشرفت/زمان/لیریک این Flow جدا را می‌خواند و وضعیت درشت فقط با تغییر واقعی سوییچ می‌کند.
+    private val _position = MutableStateFlow(0L)
+    val positionMs: StateFlow<Long> = _position.asStateFlow()
 
     private var progressJob: Job? = null
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
@@ -449,12 +456,20 @@ class MusicPlayerManager @Inject constructor(
         }
         val dur = c?.duration?.takeIf { it > 0 && it != C.TIME_UNSET }
             ?: (current?.durationMs?.takeIf { it > 0 } ?: _ui.value.durationMs)
-        _ui.value = _ui.value.copy(
-            current = current,
-            isPlaying = c?.isPlaying == true,
-            positionMs = (c?.currentPosition ?: 0L).coerceAtLeast(0),
-            durationMs = dur
-        )
+        val playing = c?.isPlaying == true
+        val pos = (c?.currentPosition ?: 0L).coerceAtLeast(0)
+        // موقعیت همیشه جدا تیک می‌خورد (UI فقط جاهایی که لازم دارند می‌خوانند)
+        _position.value = pos
+        // وضعیت درشت فقط وقتی واقعاً عوض شد emit شود تا UI دائم ری‌کمپوز نشود
+        val old = _ui.value
+        if (old.current != current || old.isPlaying != playing || old.durationMs != dur) {
+            _ui.value = old.copy(
+                current = current,
+                isPlaying = playing,
+                positionMs = pos,
+                durationMs = dur
+            )
+        }
     }
 
     // ---- پایدارسازی صف پخش بین اجراها (منطق در QueueStore، تست‌پذیر) ----

@@ -52,6 +52,8 @@ class AppViewModel @Inject constructor(
 ) : ViewModel() {
 
     val playerState = manager.ui
+    /** موقعیت پخش جدا از وضعیت درشت — فقط نوار پیشرفت/زمان/لیریک می‌خوانند (بدون ری‌کمپوز کل صفحه) */
+    val positionMs: StateFlow<Long> = manager.positionMs
     val eqSettings = manager.eqManager.settings
 
     /** حالت تم (۰=سیستم، ۱=روشن، ۲=تیره) و بکگراند دلخواه */
@@ -62,8 +64,10 @@ class AppViewModel @Inject constructor(
         settings.accentTheme.stateIn(viewModelScope, SharingStarted.Eagerly, AccentThemeMode.MONO)
     val backgroundUri: StateFlow<String?> =
         settings.backgroundUri.stateIn(viewModelScope, SharingStarted.Eagerly, null)
-    val onboardingSeen: StateFlow<Boolean> =
-        settings.onboardingSeen.stateIn(viewModelScope, SharingStarted.Eagerly, false)
+    /** null = هنوز از DataStore لود نشده — تا تعیین شدن صفحه اول اشتباه ساخته نمی‌شود */
+    val onboardingSeen: StateFlow<Boolean?> =
+        settings.onboardingSeen.map { it as Boolean? }
+            .stateIn(viewModelScope, SharingStarted.Eagerly, null)
     private val _onlineLyricsEnabled = MutableStateFlow(false)
     val onlineLyricsEnabled: StateFlow<Boolean> = _onlineLyricsEnabled
     private val onlineLyricsEdited = AtomicBoolean(false)

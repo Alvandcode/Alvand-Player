@@ -287,9 +287,8 @@ fun LyricsSheet(vm: AppViewModel, onDismiss: () -> Unit) {
     val lyrics by vm.lyrics.collectAsState()
     val loading by vm.lyricsLoading.collectAsState()
     val onlineEnabled by vm.onlineLyricsEnabled.collectAsState()
-    // فقط position را کالکت کن (نه کل PlayerUiState) + جستجوی دودویی به‌جای اسکن خطی O(n)
-    val positionFlow = remember(vm) { vm.playerState.map { it.positionMs } }
-    val pos by positionFlow.collectAsState(initial = 0L)
+    // فلو‌ی سبک موقعیت (نه کل PlayerUiState) + جستجوی دودویی به‌جای اسکن خطی O(n)
+    val pos by vm.positionMs.collectAsState()
     var manual by remember { mutableStateOf("") }
     val activeIdx by remember(lyrics, pos) {
         derivedStateOf {
@@ -410,8 +409,8 @@ fun MarqueeLine(
 @Composable
 fun LyricsPreviewCard(vm: AppViewModel, onOpenFull: () -> Unit) {
     val lyrics by vm.lyrics.collectAsState()
-    val positionFlow = remember(vm) { vm.playerState.map { it.positionMs } }
-    val pos by positionFlow.collectAsState(initial = 0L)
+    // فلو‌ی سبک موقعیت: تیک ۵۰۰ms فقط این کارت را آپدیت می‌کند نه کل لیست را
+    val pos by vm.positionMs.collectAsState()
     val pal = LocalAP.current
     val activeIdx by remember(lyrics, pos) {
         derivedStateOf {

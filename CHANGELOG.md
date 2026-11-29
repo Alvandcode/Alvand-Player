@@ -2,6 +2,38 @@
 
 همه تغییرات مهم این فایل ثبت می‌شود. قالب بر اساس [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
+## [1.10.0] — 2026-11-29
+
+### Added — افزوده‌شده
+- 🎨 **آیکون و لوگوی جدید**: لوگوی نئون آبی/بنفش در آیکون لانچر (همه چگالی‌ها)،
+  آیکون تطبیقی و لوگوی صفحهٔ خوش‌آمد/درباره.
+  🎨 **New app icon & logo**: the neon blue/purple logo now ships as the
+  launcher icon (all densities), the adaptive icon and the Welcome/About logo.
+
+### Improved — بهبود (پرفورمنس)
+- ⚡ **حذف ری‌کمپوز هر ۵۰۰ms از کل صفحه**: موقعیت پخش به فلو جدا منتقل شد؛ پیش‌تر
+  هر تیک موقعیت، کل صفحه + شیت + لیست کتابخانه را از نو می‌ساخت (عامل اصلی لگ
+  موقع پخش). حالا فقط نوار پیشرفت/زمان/لیریک تازه می‌شوند.
+  ⚡ **No more 500ms full-screen recomposition**: playback position moved to a
+  separate flow; only the progress bar/time/lyrics refresh, not the whole
+  screen, sheet and library list.
+- 🌫️ **بلور پس‌زمینه یک‌بار و روی IO**: به‌جای Modifier.blur فول‌اسکرین (70–90dp)
+  در هر فریم — که GPU را می‌سوزاند — نسخهٔ تار کاور یک‌بار ساخته و کَش می‌شود؛
+  هالهٔ پس‌زمینه هم بدون بلورِ بی‌اثر روی گرادیان رندر می‌شود.
+  🌫️ **One-shot off-thread background blur**: instead of full-screen per-frame
+  Modifier.blur, a small blurred cover is built once and cached; the ambient
+  halo no longer runs a no-op 90dp blur over an already-smooth gradient.
+- 📚 **تب‌های آلبوم/خواننده Lazy شدند**: با کتابخانه‌های بزرگ همهٔ گروه‌ها حتی
+  خارج از دید ساخته می‌شدند؛ حالا فقط ردیف‌های داخل دید کامپوز می‌شوند.
+  📚 **Lazy album/artist tabs**: large libraries no longer compose every group
+  off-screen; only visible rows are built.
+- 🚀 **شروع بدون پرش صفحه**: مقصد اولیهٔ ناوبری تا لود DataStore معطل می‌ماند تا
+  کاربران قدیمی فلش Welcome→Player نبینند.
+  🚀 **Jank-free start**: the start destination waits for DataStore so existing
+  users no longer see a Welcome→Player flash.
+- 🛠️ اسکریپت جایگزینی آیکون (`tools/apply_icon.py`) برای خروجی همه‌ی چگالی‌ها.
+  🛠️ Icon replacement helper (`tools/apply_icon.py`) that emits every density.
+
 ## [1.9.0] — 2026-11-22
 
 ### Added — افزوده‌شده

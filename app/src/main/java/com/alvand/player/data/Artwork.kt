@@ -3,6 +3,7 @@ package com.alvand.player.data
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.graphics.BlurMaskFilter
 import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.Path
@@ -42,6 +43,10 @@ object Artwork {
     private val colorCache: LruCache<Long, ArtColors> = object : LruCache<Long, ArtColors>(120) {
         override fun sizeOf(key: Long, value: ArtColors): Int = 1
     }
+    // نسخهٔ تارِ کوچک برای بکگراند — یک‌بار ساخته و کش می‌شود تا Modifier.blur هر فریم روی GPU نچرخد
+    private val blurCache: LruCache<Long, Bitmap> = object : LruCache<Long, Bitmap>(16) {
+        override fun sizeOf(key: Long, value: Bitmap): Int = value.byteCount.coerceAtLeast(1)
+    }
     // منفی‌کش با انقضا تا آهنگ بدون کاور هر بار retriever باز نکند
     private val negativeCache = LinkedHashMap<Long, Long>()
     private const val NEGATIVE_TTL_MS = 10 * 60 * 1000L
@@ -77,6 +82,39 @@ object Artwork {
             else synchronized(negativeCache) { negativeCache[song.id] = System.currentTimeMillis() }
         }
         bmp
+    }
+
+    /**
+     * نسخهٔ تار و ریز کاور برای بکگراند سینمایی. به‌جای blur کردن هر فریم لایهٔ
+     * فول‌اسکرین در کامپوز (که روی GPUهای ضعیف کل UI را لگ می‌داد)، بیت‌مپ کوچک
+     * یک‌بار روی IO تار می‌شود و در UI فقط بزرگ‌نمایی می‌شود — نتیجهٔ بصری یکسان.
+     */
+    suspend fun loadBlurred(song: Song, ctx: Context, sizePx: Int = 96): Bitmap? {
+        blurCache.get(song.id)?.let { return it }
+        if (isNegativeCached(song.id)) return null
+        return withContext(Dispatchers.IO) {
+            val src = load(song, ctx, maxSizePx = sizePx)
+                ?: return@withContext null
+            val out = runCatching { blurSmall(src, radius = sizePx / 5f) }.getOrNull()
+            if (out != null) blurCache.put(song.id, out)
+            out
+        }
+    }
+
+    /** تار کردن بیت‌مپ کوچک با BlurMaskFilter؛ کادر مقصد بزرگ‌تر از منبع است تا لبهٔ تیره نیفتد */
+    private fun blurSmall(src: Bitmap, radius: Float): Bitmap {
+        val out = Bitmap.createBitmap(src.width, src.height, Bitmap.Config.ARGB_8888)
+        val canvas = Canvas(out)
+        val pad = radius
+        val paint = Paint(Paint.FILTER_BITMAP_FLAG).apply {
+            maskFilter = BlurMaskFilter(radius, BlurMaskFilter.Blur.NORMAL)
+        }
+        canvas.drawBitmap(
+            src, null,
+            RectF(-pad, -pad, src.width + pad.toFloat(), src.height + pad.toFloat()),
+            paint
+        )
+        return out
     }
 
     /** کاور امبدد از استریم https — فقط برای https (محدودیت منفی‌کش مانع اسپم شبکه می‌شود) */
@@ -240,6 +278,7 @@ object Artwork {
     fun clear() {
         runCatching { bitmapCache.evictAll() }
         runCatching { colorCache.evictAll() }
+        runCatching { blurCache.evictAll() }
         synchronized(negativeCache) { negativeCache.clear() }
     }
 }

@@ -1,9 +1,12 @@
 package com.alvand.player.ui.navigation
 
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.Modifier
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
@@ -44,7 +47,14 @@ fun AppNavHost(
         }
     }
     val onboardingSeen by vm.onboardingSeen.collectAsState()
-    val start = if (onboardingSeen) Routes.PLAYER else Routes.WELCOME
+    // تا DataStore جواب بدهد (چند ده میلی‌ثانیه) خالی بمان؛ این‌طور مقصد اولیه یک‌بار
+    // و درست ساخته می‌شود و پرش WELCOME→PLAYER در شروعِ کاربران قدیمی از بین می‌رود
+    if (onboardingSeen == null) {
+        // لحظهٔ کوتاه لود DataStore — بدون پرش مسیر
+        Box(Modifier.fillMaxSize())
+        return
+    }
+    val start = if (onboardingSeen == true) Routes.PLAYER else Routes.WELCOME
     NavHost(navController, startDestination = start) {
         composable(Routes.WELCOME) {
             // بعد از ورود، خوشامد از بک‌استک حذف می‌شود تا با بک برنگردیم
